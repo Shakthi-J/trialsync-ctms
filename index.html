@@ -1,0 +1,1454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=1920">
+<title>TrialSync CTMS — AI-Powered</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<style>
+:root {
+  --bg0:#0a0d12;--bg1:#0f1318;--bg2:#141921;--bg3:#1a2130;--bg4:#1f2840;
+  --border:rgba(99,140,200,0.13);--border-hi:rgba(99,140,200,0.28);
+  --blue:#4a8fd4;--blue-hi:#6aaaf0;--blue-dim:rgba(74,143,212,0.15);
+  --cyan:#3fcfcf;--cyan-dim:rgba(63,207,207,0.12);
+  --amber:#e8a845;--amber-dim:rgba(232,168,69,0.13);
+  --red:#e05555;--red-dim:rgba(224,85,85,0.12);
+  --green:#4ac98a;--green-dim:rgba(74,201,138,0.12);
+  --text0:#e8edf5;--text1:#a8b8d0;--text2:#637a96;--text3:#3d5070;
+  --mono:'IBM Plex Mono',monospace;--sans:'IBM Plex Sans',sans-serif;
+  --r:6px;--rl:10px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--sans);background:var(--bg0);color:var(--text0);min-height:100vh;font-size:13px}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--bg4);border-radius:3px}
+
+/* SCREEN SYSTEM */
+.screen{display:none;min-height:100vh;flex-direction:column}
+.screen.active{display:flex}
+
+/* TOOLBAR */
+.toolbar{height:52px;background:var(--bg1);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 24px;gap:14px;flex-shrink:0}
+.brand{font-family:var(--mono);font-size:14px;color:var(--blue-hi);display:flex;align-items:center;gap:8px;margin-right:16px}
+.brand-dot{width:7px;height:7px;border-radius:50%;background:var(--cyan);box-shadow:0 0 7px var(--cyan);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:var(--r);font-family:var(--sans);font-size:13px;font-weight:500;cursor:pointer;transition:all .15s;border:none;white-space:nowrap}
+.btn-primary{background:var(--blue);color:#fff}.btn-primary:hover{background:var(--blue-hi)}
+.btn-ghost{background:transparent;color:var(--text1);border:1px solid var(--border)}.btn-ghost:hover{border-color:var(--border-hi);color:var(--text0);background:var(--bg3)}
+.btn-sm{padding:5px 11px;font-size:12px}
+.btn-danger{background:var(--red-dim);color:var(--red);border:1px solid rgba(224,85,85,0.25)}.btn-danger:hover{background:rgba(224,85,85,0.22)}
+.btn-success{background:var(--green-dim);color:var(--green);border:1px solid rgba(74,201,138,0.25)}
+.btn-cyan{background:var(--cyan-dim);color:var(--cyan);border:1px solid rgba(63,207,207,0.25)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.spacer{flex:1}
+.kbd{font-family:var(--mono);font-size:10px;color:var(--text2);background:var(--bg3);border:1px solid var(--border);border-radius:3px;padding:2px 6px}
+.sync{font-family:var(--mono);font-size:11px;color:var(--text2);display:flex;align-items:center;gap:6px}
+.sync-dot{width:5px;height:5px;border-radius:50%;background:var(--green)}
+.back-btn{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--text2);cursor:pointer;padding:5px 8px;border-radius:var(--r);transition:all .15s;border:none;background:none}
+.back-btn:hover{color:var(--text0);background:var(--bg3)}
+.breadcrumb{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text2)}
+.breadcrumb .sep{color:var(--text3)}.breadcrumb .cur{color:var(--text0)}
+
+/* BODY LAYOUT */
+.app-body{display:flex;flex:1;overflow:hidden}
+
+/* SIDEBAR */
+.sidebar{width:210px;background:var(--bg1);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:18px 0;flex-shrink:0}
+.sl{font-family:var(--mono);font-size:10px;color:var(--text3);letter-spacing:.1em;text-transform:uppercase;padding:0 18px 7px}
+.nav{display:flex;align-items:center;gap:9px;padding:9px 18px;cursor:pointer;color:var(--text1);transition:all .15s;font-size:13px;border-left:2px solid transparent}
+.nav:hover{background:var(--bg3);color:var(--text0)}
+.nav.active{color:var(--blue-hi);background:var(--blue-dim);border-left-color:var(--blue)}
+.nav-ic{width:15px;text-align:center;font-size:13px;flex-shrink:0}
+.badge{margin-left:auto;font-family:var(--mono);font-size:10px;background:var(--blue-dim);color:var(--blue-hi);border:1px solid rgba(74,143,212,0.3);border-radius:10px;padding:1px 7px}
+.badge.alert{background:var(--red-dim);color:var(--red);border-color:rgba(224,85,85,0.3)}
+.sdiv{height:1px;background:var(--border);margin:10px 18px}
+
+/* MAIN */
+.main{flex:1;overflow:auto;padding:22px;background:var(--bg0)}
+
+/* CARD */
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--rl);padding:18px}
+.ch{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.ct{font-family:var(--mono);font-size:11px;color:var(--text2);text-transform:uppercase;letter-spacing:.08em}
+
+/* FORM */
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.form-grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+.field{display:flex;flex-direction:column;gap:5px}
+.field label{font-family:var(--mono);font-size:10px;color:var(--text2);text-transform:uppercase;letter-spacing:.07em}
+.field input,.field select,.field textarea{background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);color:var(--text0);font-family:var(--sans);font-size:13px;padding:8px 11px;outline:none;transition:border-color .2s;width:100%}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--blue)}
+.field input::placeholder,.field textarea::placeholder{color:var(--text3)}
+.field select option{background:var(--bg3)}
+.field textarea{resize:vertical;min-height:70px}
+.full{grid-column:1/-1}
+.required::after{content:' *';color:var(--red)}
+
+/* TABLE */
+.tbl{width:100%;border-collapse:collapse}
+.tbl th{text-align:left;padding:7px 10px;font-family:var(--mono);font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.08em;border-bottom:1px solid var(--border)}
+.tbl td{padding:8px 10px;border-bottom:1px solid rgba(99,140,200,0.07);font-size:12px;color:var(--text1)}
+.tbl tbody tr{cursor:pointer;transition:background .1s}
+.tbl tbody tr:hover{background:var(--bg3)}
+.tbl tbody tr:hover td{color:var(--text0)}
+.tbl tbody tr:last-child td{border-bottom:none}
+
+/* PILLS */
+.pill{display:inline-flex;align-items:center;gap:4px;font-size:11px;padding:2px 8px;border-radius:10px;font-family:var(--mono)}
+.pill::before{content:'';width:5px;height:5px;border-radius:50%}
+.pill.completed{background:var(--green-dim);color:var(--green)}.pill.completed::before{background:var(--green)}
+.pill.scheduled{background:var(--blue-dim);color:var(--blue-hi)}.pill.scheduled::before{background:var(--blue)}
+.pill.pending{background:var(--amber-dim);color:var(--amber)}.pill.pending::before{background:var(--amber)}
+.pill.missed{background:var(--red-dim);color:var(--red)}.pill.missed::before{background:var(--red)}
+.pill.high{background:var(--red-dim);color:var(--red)}.pill.high::before{background:var(--red)}
+.pill.medium{background:var(--amber-dim);color:var(--amber)}.pill.medium::before{background:var(--amber)}
+.pill.low{background:var(--green-dim);color:var(--green)}.pill.low::before{background:var(--green)}
+
+/* UPLOAD */
+.upload-zone{border:1px dashed var(--border-hi);border-radius:var(--r);padding:28px;text-align:center;cursor:pointer;transition:all .2s;background:var(--bg3)}
+.upload-zone:hover,.upload-zone.drag{border-color:var(--blue);background:var(--blue-dim)}
+.upload-icon{font-size:28px;margin-bottom:8px}
+.upload-text{font-size:12px;color:var(--text2);line-height:1.6}
+.upload-text span{color:var(--blue-hi)}
+
+/* AI OUTPUT */
+.ai-stream{background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);padding:16px;font-size:13px;color:var(--text1);line-height:1.7;min-height:80px;white-space:pre-wrap;font-family:var(--sans)}
+.ai-stream .ai-label{font-family:var(--mono);font-size:10px;color:var(--cyan);margin-bottom:8px;display:block}
+.ai-thinking{display:flex;align-items:center;gap:8px;color:var(--text2);font-family:var(--mono);font-size:12px}
+.ai-thinking .dots span{animation:blink 1.2s infinite}
+.ai-thinking .dots span:nth-child(2){animation-delay:.2s}
+.ai-thinking .dots span:nth-child(3){animation-delay:.4s}
+@keyframes blink{0%,80%,100%{opacity:.2}40%{opacity:1}}
+
+/* STEP REASONING */
+.step-box{background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);padding:12px 14px;margin-bottom:8px;border-left:3px solid var(--blue-dim)}
+.step-box.done{border-left-color:var(--green)}
+.step-box.active{border-left-color:var(--cyan)}
+.step-num{font-family:var(--mono);font-size:10px;color:var(--text3);margin-bottom:3px}
+.step-txt{font-size:12px;color:var(--text1);line-height:1.5}
+
+/* RISK SCORE BAR */
+.risk-bar-wrap{margin:4px 0}
+.risk-bar-track{height:6px;background:var(--bg4);border-radius:3px;overflow:hidden}
+.risk-bar-fill{height:100%;border-radius:3px;transition:width .8s cubic-bezier(.4,0,.2,1)}
+.risk-high .risk-bar-fill{background:var(--red)}
+.risk-medium .risk-bar-fill{background:var(--amber)}
+.risk-low .risk-bar-fill{background:var(--green)}
+
+/* AI BANNER */
+.ai-banner{background:linear-gradient(135deg,rgba(74,143,212,0.1),rgba(63,207,207,0.07));border:1px solid rgba(74,143,212,0.22);border-radius:var(--r);padding:12px 14px;display:flex;align-items:flex-start;gap:10px}
+.ai-banner .ai-ic{font-size:16px;flex-shrink:0;margin-top:1px}
+.ai-banner .ai-lbl{font-family:var(--mono);font-size:10px;color:var(--cyan);margin-bottom:3px}
+.ai-banner .ai-txt{font-size:12px;color:var(--text1);line-height:1.5}
+
+/* TOAST */
+#toast{position:fixed;bottom:20px;right:20px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);padding:9px 14px;font-size:12px;color:var(--text1);opacity:0;transform:translateY(6px);transition:all .22s;pointer-events:none;font-family:var(--mono);z-index:999;display:flex;align-items:center;gap:7px}
+#toast.show{opacity:1;transform:translateY(0)}
+
+/* REPORT SECTIONS */
+.report-section{margin-bottom:22px}
+.report-section h3{font-size:13px;font-weight:500;color:var(--text0);margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.report-section h3::before{content:'';display:block;width:3px;height:14px;background:var(--blue);border-radius:2px}
+.deviation-item{background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);padding:10px 14px;margin-bottom:7px;border-left:3px solid var(--amber)}
+.deviation-item.high{border-left-color:var(--red)}
+.deviation-item.low{border-left-color:var(--cyan)}
+
+/* PROGRESS */
+.prog-track{height:7px;background:var(--bg4);border-radius:4px;overflow:hidden;margin:6px 0}
+.prog-fill{height:100%;border-radius:4px;background:linear-gradient(90deg,var(--blue),var(--cyan));transition:width 1s cubic-bezier(.4,0,.2,1)}
+
+/* TABS */
+.tabs{display:flex;gap:2px;margin-bottom:18px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:3px}
+.tab{flex:1;text-align:center;padding:7px 12px;border-radius:4px;cursor:pointer;font-size:12px;color:var(--text2);transition:all .15s;font-family:var(--mono)}
+.tab.active{background:var(--bg4);color:var(--text0)}
+.tab-panel{display:none}.tab-panel.active{display:block}
+
+/* PATIENT ROW ACTIONS */
+.row-actions{display:flex;gap:5px}
+
+/* CSV PREVIEW */
+.csv-preview{overflow-x:auto;max-height:200px;overflow-y:auto}
+
+/* CHART CONTAINER */
+.chart-container{position:relative;height:200px;margin-top:8px}
+</style>
+</head>
+<body>
+<div id="toast"></div>
+<div id="live" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)"></div>
+
+<!-- =========== SCREEN 1: DASHBOARD / PATIENT ENTRY =========== -->
+<div id="s1" class="screen active">
+  <header class="toolbar">
+    <div class="brand"><div class="brand-dot"></div>TrialSync CTMS</div>
+    <span class="kbd">Ctrl+N New Patient</span>
+    <div class="spacer"></div>
+    <button class="btn btn-ghost btn-sm" onclick="showScreen('s-report')" id="report-btn" style="display:none">
+      ✦ View AI Report
+    </button>
+    <div class="sync"><div class="sync-dot"></div>AI Ready</div>
+  </header>
+  <div class="app-body">
+    <nav class="sidebar">
+      <div class="sl">Navigation</div>
+      <div class="nav active"><span class="nav-ic">⊞</span>Dashboard</div>
+      <div class="nav" onclick="showScreen('s-entry')"><span class="nav-ic">◎</span>Add Patient<span class="badge" id="pt-count-badge">0</span></div>
+      <div class="nav" onclick="showScreen('s-upload')"><span class="nav-ic">↑</span>Upload CSV</div>
+      <div class="sdiv"></div>
+      <div class="sl">Analysis</div>
+      <div class="nav" onclick="runAnalysis()" id="nav-ai"><span class="nav-ic">✦</span>AI Analysis<span class="badge alert" id="ai-badge" style="display:none">!</span></div>
+      <div class="nav" onclick="showScreen('s-report')" id="nav-report" style="display:none"><span class="nav-ic">≡</span>Report</div>
+    </nav>
+    <main class="main">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px">
+        <div>
+          <div style="font-size:18px;font-weight:500;color:var(--text0)">Trial Dashboard</div>
+          <div style="font-size:12px;color:var(--text2);margin-top:3px">Add patients manually or upload a CSV, then run AI analysis</div>
+        </div>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-ghost btn-sm" onclick="showScreen('s-upload')">↑ Upload CSV</button>
+          <button class="btn btn-primary btn-sm" onclick="showScreen('s-entry')">+ Add Patient</button>
+        </div>
+      </div>
+
+      <!-- Stats row -->
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px" id="stats-row">
+        <div class="card" style="padding:14px">
+          <div style="font-family:var(--mono);font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px">Total Patients</div>
+          <div style="font-family:var(--mono);font-size:28px;color:var(--blue-hi)" id="stat-total">0</div>
+        </div>
+        <div class="card" style="padding:14px">
+          <div style="font-family:var(--mono);font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px">Avg Compliance</div>
+          <div style="font-family:var(--mono);font-size:28px;color:var(--green)" id="stat-compliance">—</div>
+        </div>
+        <div class="card" style="padding:14px">
+          <div style="font-family:var(--mono);font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px">High Risk</div>
+          <div style="font-family:var(--mono);font-size:28px;color:var(--red)" id="stat-highrisk">—</div>
+        </div>
+        <div class="card" style="padding:14px">
+          <div style="font-family:var(--mono);font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px">Protocol Issues</div>
+          <div style="font-family:var(--mono);font-size:28px;color:var(--amber)" id="stat-deviations">—</div>
+        </div>
+      </div>
+
+      <!-- Patient table -->
+      <div class="card">
+        <div class="ch">
+          <span class="ct">Patient Registry</span>
+          <span style="font-size:12px;color:var(--text2)" id="pt-table-count">No patients added yet</span>
+        </div>
+        <div id="pt-table-wrap">
+          <div style="text-align:center;padding:40px 0;color:var(--text3);font-size:13px">
+            <div style="font-size:28px;margin-bottom:10px">◎</div>
+            No patients yet. Add patients manually or upload a CSV file.<br>
+            Once you have data, click <strong style="color:var(--blue-hi)">AI Analysis</strong> in the sidebar.
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- =========== SCREEN 2: ADD PATIENT =========== -->
+<div id="s-entry" class="screen">
+  <header class="toolbar">
+    <div class="brand"><div class="brand-dot"></div>TrialSync CTMS</div>
+    <button class="back-btn" onclick="showScreen('s1')">← Back</button>
+    <div class="breadcrumb"><span>Dashboard</span><span class="sep">›</span><span class="cur">Add Patient</span></div>
+    <div class="spacer"></div>
+    <div class="sync"><div class="sync-dot"></div>AI Ready</div>
+  </header>
+  <div class="app-body">
+    <nav class="sidebar">
+      <div class="sl">Navigation</div>
+      <div class="nav" onclick="showScreen('s1')"><span class="nav-ic">⊞</span>Dashboard</div>
+      <div class="nav active"><span class="nav-ic">◎</span>Add Patient</div>
+      <div class="nav" onclick="showScreen('s-upload')"><span class="nav-ic">↑</span>Upload CSV</div>
+      <div class="sdiv"></div>
+      <div class="sl">Analysis</div>
+      <div class="nav" onclick="runAnalysis()"><span class="nav-ic">✦</span>AI Analysis</div>
+      <div class="nav" onclick="showScreen('s-report')" id="nav-report2" style="display:none"><span class="nav-ic">≡</span>Report</div>
+    </nav>
+    <main class="main">
+      <div style="max-width:860px;margin:0 auto">
+        <div style="margin-bottom:20px">
+          <div style="font-size:18px;font-weight:500;color:var(--text0)">Add New Patient</div>
+          <div style="font-size:12px;color:var(--text2);margin-top:3px">Enter patient details and visit data. All fields marked * are required for AI analysis.</div>
+        </div>
+
+        <form id="patient-form" onsubmit="submitPatient(event)">
+          <!-- Patient Info -->
+          <div class="card" style="margin-bottom:14px">
+            <div class="ch"><span class="ct">Patient Information</span></div>
+            <div class="form-grid-3">
+              <div class="field">
+                <label class="required">Patient ID</label>
+                <input type="text" id="f-id" placeholder="e.g. PT-0001" required />
+              </div>
+              <div class="field">
+                <label class="required">Full Name</label>
+                <input type="text" id="f-name" placeholder="Full name" required />
+              </div>
+              <div class="field">
+                <label class="required">Age</label>
+                <input type="number" id="f-age" placeholder="e.g. 34" min="18" max="90" required />
+              </div>
+              <div class="field">
+                <label class="required">Sex</label>
+                <select id="f-sex" required>
+                  <option value="">Select…</option>
+                  <option>Male</option><option>Female</option><option>Other</option>
+                </select>
+              </div>
+              <div class="field">
+                <label class="required">Site</label>
+                <select id="f-site" required>
+                  <option value="">Select site…</option>
+                  <option>Site A</option><option>Site B</option><option>Site C</option><option>Site D</option><option>Site E</option>
+                </select>
+              </div>
+              <div class="field">
+                <label class="required">Protocol Arm</label>
+                <select id="f-arm" required>
+                  <option value="">Select arm…</option>
+                  <option>Treatment A — 100mg</option>
+                  <option>Treatment B — 200mg</option>
+                  <option>Placebo</option>
+                  <option>Control</option>
+                </select>
+              </div>
+              <div class="field">
+                <label class="required">Enrolment Date</label>
+                <input type="date" id="f-enrolled" required />
+              </div>
+              <div class="field">
+                <label class="required">Consent Status</label>
+                <select id="f-consent" required>
+                  <option value="">Select…</option>
+                  <option>Signed</option><option>Pending</option><option>Withdrawn</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Comorbidities</label>
+                <input type="text" id="f-comorbid" placeholder="e.g. Diabetes, Hypertension" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Visit Data -->
+          <div class="card" style="margin-bottom:14px">
+            <div class="ch">
+              <span class="ct">Visit History</span>
+              <button type="button" class="btn btn-ghost btn-sm" onclick="addVisitRow()">+ Add Visit</button>
+            </div>
+            <div id="visit-rows">
+              <div class="form-grid" style="margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid var(--border)">
+                <div style="font-family:var(--mono);font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.07em">Visit Name</div>
+                <div style="font-family:var(--mono);font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.07em">Scheduled Date</div>
+                <div style="font-family:var(--mono);font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.07em">Actual Date</div>
+                <div style="font-family:var(--mono);font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.07em">Status</div>
+              </div>
+            </div>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="addVisitRow()" style="margin-top:6px">+ Add Another Visit</button>
+          </div>
+
+          <!-- Clinical Notes -->
+          <div class="card" style="margin-bottom:14px">
+            <div class="ch"><span class="ct">Clinical Notes</span></div>
+            <div class="form-grid">
+              <div class="field">
+                <label>Adverse Events</label>
+                <textarea id="f-ae" placeholder="Describe any adverse events…"></textarea>
+              </div>
+              <div class="field">
+                <label>General Notes</label>
+                <textarea id="f-notes" placeholder="Any additional clinical notes…"></textarea>
+              </div>
+            </div>
+          </div>
+
+          <div style="display:flex;gap:10px;justify-content:flex-end">
+            <button type="button" class="btn btn-ghost" onclick="showScreen('s1')">Cancel</button>
+            <button type="submit" class="btn btn-primary">Save Patient →</button>
+          </div>
+        </form>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- =========== SCREEN 3: UPLOAD CSV =========== -->
+<div id="s-upload" class="screen">
+  <header class="toolbar">
+    <div class="brand"><div class="brand-dot"></div>TrialSync CTMS</div>
+    <button class="back-btn" onclick="showScreen('s1')">← Back</button>
+    <div class="breadcrumb"><span>Dashboard</span><span class="sep">›</span><span class="cur">Upload CSV</span></div>
+    <div class="spacer"></div>
+    <div class="sync"><div class="sync-dot"></div>AI Ready</div>
+  </header>
+  <div class="app-body">
+    <nav class="sidebar">
+      <div class="sl">Navigation</div>
+      <div class="nav" onclick="showScreen('s1')"><span class="nav-ic">⊞</span>Dashboard</div>
+      <div class="nav" onclick="showScreen('s-entry')"><span class="nav-ic">◎</span>Add Patient</div>
+      <div class="nav active"><span class="nav-ic">↑</span>Upload CSV</div>
+      <div class="sdiv"></div>
+      <div class="sl">Analysis</div>
+      <div class="nav" onclick="runAnalysis()"><span class="nav-ic">✦</span>AI Analysis</div>
+      <div class="nav" onclick="showScreen('s-report')" id="nav-report3" style="display:none"><span class="nav-ic">≡</span>Report</div>
+    </nav>
+    <main class="main">
+      <div style="max-width:820px;margin:0 auto">
+        <div style="margin-bottom:20px">
+          <div style="font-size:18px;font-weight:500;color:var(--text0)">Upload Patient Data</div>
+          <div style="font-size:12px;color:var(--text2);margin-top:3px">Upload a CSV file with patient and visit data for bulk import.</div>
+        </div>
+
+        <div class="card" style="margin-bottom:14px">
+          <div class="ch"><span class="ct">CSV Format Guide</span></div>
+          <div style="font-size:12px;color:var(--text2);margin-bottom:10px">Your CSV should have these columns (header row required):</div>
+          <div style="background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);padding:10px 14px;font-family:var(--mono);font-size:11px;color:var(--cyan);overflow-x:auto;white-space:nowrap">
+            patient_id, patient_name, age, sex, site, protocol_arm, enrolled_date, consent_status, visits_scheduled, visits_completed, visits_missed, last_visit_date, adverse_events, notes
+          </div>
+          <div style="margin-top:10px;font-size:12px;color:var(--text2)">
+            <strong style="color:var(--text1)">Example row:</strong><br>
+            <span style="font-family:var(--mono);font-size:11px;color:var(--text1)">PT-0001, Jane Doe, 42, Female, Site A, Treatment B — 200mg, 2024-09-01, Signed, 8, 7, 1, 2024-11-15, None, Good compliance overall</span>
+          </div>
+          <div style="margin-top:10px">
+            <button class="btn btn-ghost btn-sm" onclick="downloadSampleCSV()">↓ Download Sample CSV</button>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom:14px">
+          <div class="ch"><span class="ct">Upload File</span></div>
+          <div class="upload-zone" id="drop-zone" onclick="document.getElementById('csv-input').click()"
+            ondragover="event.preventDefault();this.classList.add('drag')"
+            ondragleave="this.classList.remove('drag')"
+            ondrop="handleDrop(event)">
+            <div class="upload-icon">📂</div>
+            <div class="upload-text"><span>Click to select</span> or drag & drop your CSV file<br>Supported: .csv · Max 10MB</div>
+          </div>
+          <input type="file" id="csv-input" accept=".csv" style="display:none" onchange="handleCSV(this.files[0])">
+        </div>
+
+        <div id="csv-preview-wrap" style="display:none">
+          <div class="card">
+            <div class="ch">
+              <span class="ct">Preview</span>
+              <span id="csv-row-count" style="font-size:12px;color:var(--text2)"></span>
+            </div>
+            <div class="csv-preview" id="csv-preview"></div>
+            <div style="margin-top:14px;display:flex;gap:10px;justify-content:flex-end">
+              <button class="btn btn-ghost" onclick="clearCSV()">✕ Clear</button>
+              <button class="btn btn-primary" onclick="importCSV()">Import & Add to Registry →</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- =========== SCREEN 4: AI ANALYSIS =========== -->
+<div id="s-ai" class="screen">
+  <header class="toolbar">
+    <div class="brand"><div class="brand-dot"></div>TrialSync CTMS</div>
+    <button class="back-btn" onclick="showScreen('s1')">← Back</button>
+    <div class="breadcrumb"><span>Dashboard</span><span class="sep">›</span><span class="cur">AI Analysis</span></div>
+    <div class="spacer"></div>
+    <div class="sync"><div class="sync-dot"></div><span id="ai-status-label">Analyzing…</span></div>
+  </header>
+  <div class="app-body">
+    <nav class="sidebar">
+      <div class="sl">Navigation</div>
+      <div class="nav" onclick="showScreen('s1')"><span class="nav-ic">⊞</span>Dashboard</div>
+      <div class="nav" onclick="showScreen('s-entry')"><span class="nav-ic">◎</span>Add Patient</div>
+      <div class="nav" onclick="showScreen('s-upload')"><span class="nav-ic">↑</span>Upload CSV</div>
+      <div class="sdiv"></div>
+      <div class="sl">Analysis</div>
+      <div class="nav active"><span class="nav-ic">✦</span>AI Analysis</div>
+      <div class="nav" onclick="showScreen('s-report')" id="nav-report4" style="display:none"><span class="nav-ic">≡</span>Report</div>
+    </nav>
+    <main class="main">
+      <div style="max-width:900px;margin:0 auto">
+        <div style="margin-bottom:20px">
+          <div style="font-size:18px;font-weight:500;color:var(--text0)">AI Analysis — Step by Step Reasoning</div>
+          <div style="font-size:12px;color:var(--text2);margin-top:3px">TrialSync AI is analyzing your trial data using Claude</div>
+        </div>
+
+        <!-- Step reasoning -->
+        <div id="reasoning-steps" style="margin-bottom:18px"></div>
+
+        <!-- Live AI stream -->
+        <div class="card" style="margin-bottom:14px">
+          <div class="ch"><span class="ct">AI Output</span><span id="ai-conf-badge" style="display:none" class="pill completed">Analysis Complete</span></div>
+          <div class="ai-stream" id="ai-output">
+            <div class="ai-thinking">
+              <span>✦ AI is reasoning through your data</span>
+              <span class="dots"><span>.</span><span>.</span><span>.</span></span>
+            </div>
+          </div>
+        </div>
+
+        <div id="proceed-wrap" style="display:none;text-align:center;padding:10px 0">
+          <button class="btn btn-primary" onclick="showScreen('s-report')">View Full Report & Charts →</button>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- =========== SCREEN 5: FULL REPORT =========== -->
+<div id="s-report" class="screen">
+  <header class="toolbar">
+    <div class="brand"><div class="brand-dot"></div>TrialSync CTMS</div>
+    <button class="back-btn" onclick="showScreen('s1')">← Dashboard</button>
+    <div class="breadcrumb"><span>Dashboard</span><span class="sep">›</span><span class="cur">AI Report</span></div>
+    <div class="spacer"></div>
+    <button class="btn btn-ghost btn-sm" onclick="printReport()">⎙ Export Report</button>
+    <div class="sync"><div class="sync-dot"></div>Analysis Complete</div>
+  </header>
+  <div class="app-body">
+    <nav class="sidebar">
+      <div class="sl">Navigation</div>
+      <div class="nav" onclick="showScreen('s1')"><span class="nav-ic">⊞</span>Dashboard</div>
+      <div class="nav" onclick="showScreen('s-entry')"><span class="nav-ic">◎</span>Add Patient</div>
+      <div class="nav" onclick="showScreen('s-upload')"><span class="nav-ic">↑</span>Upload CSV</div>
+      <div class="sdiv"></div>
+      <div class="sl">Analysis</div>
+      <div class="nav" onclick="runAnalysis()"><span class="nav-ic">✦</span>Re-run AI</div>
+      <div class="nav active"><span class="nav-ic">≡</span>Report</div>
+    </nav>
+    <main class="main" id="report-main">
+      <div style="text-align:center;padding:60px 0;color:var(--text3)">Run AI analysis first to see the report.</div>
+    </main>
+  </div>
+</div>
+
+<script>
+// ============ STATE ============
+let patients = [];
+let visitRowCount = 0;
+let csvParsedData = null;
+let aiReport = null;
+let charts = {};
+
+// ============ SCREENS ============
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+// ============ VISIT ROWS ============
+function addVisitRow() {
+  visitRowCount++;
+  const wrap = document.getElementById('visit-rows');
+  const row = document.createElement('div');
+  row.className = 'form-grid';
+  row.id = 'vr-' + visitRowCount;
+  row.style.cssText = 'margin-bottom:8px;align-items:end;gap:10px;grid-template-columns:1fr 1fr 1fr 1fr auto';
+  row.innerHTML = `
+    <div class="field">
+      <label>Visit Name</label>
+      <input type="text" placeholder="e.g. Week 4" />
+    </div>
+    <div class="field">
+      <label>Scheduled</label>
+      <input type="date" />
+    </div>
+    <div class="field">
+      <label>Actual Date</label>
+      <input type="date" />
+    </div>
+    <div class="field">
+      <label>Status</label>
+      <select>
+        <option value="">Select…</option>
+        <option>Completed</option>
+        <option>Missed</option>
+        <option>Pending</option>
+        <option>Scheduled</option>
+      </select>
+    </div>
+    <button type="button" onclick="document.getElementById('vr-${visitRowCount}').remove()" 
+      style="background:none;border:none;color:var(--text3);cursor:pointer;font-size:16px;padding:0 4px;margin-bottom:2px;line-height:1" title="Remove">✕</button>
+  `;
+  wrap.appendChild(row);
+}
+
+// ============ SUBMIT PATIENT ============
+function submitPatient(e) {
+  e.preventDefault();
+  const visits = [];
+  document.querySelectorAll('[id^="vr-"]').forEach(row => {
+    const inputs = row.querySelectorAll('input, select');
+    if (inputs[0].value) {
+      visits.push({
+        name: inputs[0].value,
+        scheduled: inputs[1].value,
+        actual: inputs[2].value,
+        status: inputs[3].value
+      });
+    }
+  });
+
+  const scheduled = visits.length;
+  const completed = visits.filter(v => v.status === 'Completed').length;
+  const missed = visits.filter(v => v.status === 'Missed').length;
+
+  const pt = {
+    id: document.getElementById('f-id').value,
+    name: document.getElementById('f-name').value,
+    age: parseInt(document.getElementById('f-age').value),
+    sex: document.getElementById('f-sex').value,
+    site: document.getElementById('f-site').value,
+    arm: document.getElementById('f-arm').value,
+    enrolled: document.getElementById('f-enrolled').value,
+    consent: document.getElementById('f-consent').value,
+    comorbidities: document.getElementById('f-comorbid').value,
+    visits_scheduled: scheduled,
+    visits_completed: completed,
+    visits_missed: missed,
+    visits,
+    adverse_events: document.getElementById('f-ae').value,
+    notes: document.getElementById('f-notes').value
+  };
+
+  patients.push(pt);
+  updateDashboard();
+  document.getElementById('patient-form').reset();
+  document.getElementById('visit-rows').querySelectorAll('[id^="vr-"]').forEach(r => r.remove());
+  visitRowCount = 0;
+  showToast('Patient ' + pt.id + ' added ✓');
+  showScreen('s1');
+}
+
+// ============ CSV HANDLING ============
+function handleDrop(e) {
+  e.preventDefault();
+  document.getElementById('drop-zone').classList.remove('drag');
+  const file = e.dataTransfer.files[0];
+  if (file) handleCSV(file);
+}
+
+function handleCSV(file) {
+  if (!file) return;
+  Papa.parse(file, {
+    header: true,
+    skipEmptyLines: true,
+    complete: function(results) {
+      csvParsedData = results.data;
+      showCSVPreview(results.data, results.meta.fields);
+    }
+  });
+}
+
+function showCSVPreview(data, fields) {
+  const wrap = document.getElementById('csv-preview-wrap');
+  const preview = document.getElementById('csv-preview');
+  const count = document.getElementById('csv-row-count');
+  count.textContent = data.length + ' rows detected';
+  let html = '<table class="tbl"><thead><tr>';
+  (fields || Object.keys(data[0] || {})).forEach(f => {
+    html += '<th>' + f + '</th>';
+  });
+  html += '</tr></thead><tbody>';
+  data.slice(0, 8).forEach(row => {
+    html += '<tr>';
+    (fields || Object.keys(row)).forEach(f => {
+      html += '<td>' + (row[f] || '—') + '</td>';
+    });
+    html += '</tr>';
+  });
+  if (data.length > 8) html += '<tr><td colspan="' + (fields||[]).length + '" style="color:var(--text3);font-style:italic;text-align:center">… and ' + (data.length - 8) + ' more rows</td></tr>';
+  html += '</tbody></table>';
+  preview.innerHTML = html;
+  wrap.style.display = 'block';
+}
+
+function clearCSV() {
+  csvParsedData = null;
+  document.getElementById('csv-preview-wrap').style.display = 'none';
+  document.getElementById('csv-input').value = '';
+}
+
+function importCSV() {
+  if (!csvParsedData) return;
+  let added = 0;
+  csvParsedData.forEach(row => {
+    const pt = {
+      id: row.patient_id || row.id || ('PT-' + String(patients.length+1).padStart(4,'0')),
+      name: row.patient_name || row.name || 'Unknown',
+      age: parseInt(row.age) || 0,
+      sex: row.sex || '',
+      site: row.site || '',
+      arm: row.protocol_arm || row.arm || '',
+      enrolled: row.enrolled_date || row.enrolled || '',
+      consent: row.consent_status || row.consent || '',
+      comorbidities: row.comorbidities || '',
+      visits_scheduled: parseInt(row.visits_scheduled) || 0,
+      visits_completed: parseInt(row.visits_completed) || 0,
+      visits_missed: parseInt(row.visits_missed) || 0,
+      last_visit_date: row.last_visit_date || '',
+      adverse_events: row.adverse_events || '',
+      notes: row.notes || ''
+    };
+    patients.push(pt);
+    added++;
+  });
+  updateDashboard();
+  clearCSV();
+  showToast(added + ' patients imported ✓');
+  showScreen('s1');
+}
+
+function downloadSampleCSV() {
+  const header = 'patient_id,patient_name,age,sex,site,protocol_arm,enrolled_date,consent_status,visits_scheduled,visits_completed,visits_missed,last_visit_date,adverse_events,notes';
+  const rows = [
+    'PT-0001,Arjun Mehta,34,Male,Site A,Treatment B — 200mg,2024-09-12,Signed,8,7,1,2024-11-15,None,Good compliance overall',
+    'PT-0002,Divya Sharma,45,Female,Site B,Treatment A — 100mg,2024-08-20,Signed,8,5,3,2024-10-30,Mild fatigue at week 4,Missed 3 visits — requires follow-up',
+    'PT-0003,Ravi Nair,52,Male,Site C,Placebo,2024-09-01,Signed,8,4,4,2024-10-01,None,High dropout risk',
+    'PT-0004,Priya Reddy,38,Female,Site A,Treatment B — 200mg,2024-09-15,Signed,8,8,0,2024-11-20,None,Excellent compliance'
+  ];
+  const blob = new Blob([header + '\n' + rows.join('\n')], {type:'text/csv'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'TrialSync_Sample.csv';
+  a.click();
+}
+
+// ============ DASHBOARD ============
+function updateDashboard() {
+  const n = patients.length;
+  document.getElementById('stat-total').textContent = n;
+  document.getElementById('pt-count-badge').textContent = n;
+
+  if (n === 0) {
+    document.getElementById('stat-compliance').textContent = '—';
+    document.getElementById('stat-highrisk').textContent = '—';
+    document.getElementById('stat-deviations').textContent = '—';
+    document.getElementById('pt-table-count').textContent = 'No patients added yet';
+    document.getElementById('pt-table-wrap').innerHTML = `<div style="text-align:center;padding:40px 0;color:var(--text3);font-size:13px">
+      <div style="font-size:28px;margin-bottom:10px">◎</div>
+      No patients yet. Add patients manually or upload a CSV file.
+    </div>`;
+    return;
+  }
+
+  // Compliance
+  const compliant = patients.map(p => {
+    if (!p.visits_scheduled) return 100;
+    return Math.round((p.visits_completed / p.visits_scheduled) * 100);
+  });
+  const avg = Math.round(compliant.reduce((a,b)=>a+b,0)/compliant.length);
+  document.getElementById('stat-compliance').textContent = avg + '%';
+
+  // High risk
+  const highRisk = patients.filter(p => {
+    const c = p.visits_scheduled ? (p.visits_completed/p.visits_scheduled) : 1;
+    return c < 0.6 || p.visits_missed >= 3;
+  }).length;
+  document.getElementById('stat-highrisk').textContent = highRisk;
+
+  // Deviations (missed > 1)
+  const dev = patients.filter(p => p.visits_missed > 1).length;
+  document.getElementById('stat-deviations').textContent = dev;
+
+  document.getElementById('pt-table-count').textContent = n + ' patient' + (n!==1?'s':'') + ' — click row to view AI risk';
+
+  // Build table
+  let html = `<div style="overflow-x:auto"><table class="tbl" aria-label="Patient registry">
+    <thead><tr>
+      <th>ID</th><th>Name</th><th>Site</th><th>Arm</th>
+      <th>Scheduled</th><th>Completed</th><th>Missed</th>
+      <th>Compliance</th><th>Actions</th>
+    </tr></thead><tbody>`;
+  patients.forEach((p, i) => {
+    const comp = p.visits_scheduled ? Math.round((p.visits_completed/p.visits_scheduled)*100) : 100;
+    const risk = comp < 60 || p.visits_missed >= 3 ? 'high' : comp < 80 ? 'medium' : 'low';
+    html += `<tr onclick="viewPatient(${i})">
+      <td><span style="font-family:var(--mono);font-size:11px;color:var(--blue-hi)">${p.id}</span></td>
+      <td>${p.name}</td>
+      <td>${p.site||'—'}</td>
+      <td><span style="font-size:11px;color:var(--text2)">${p.arm||'—'}</span></td>
+      <td style="font-family:var(--mono)">${p.visits_scheduled||0}</td>
+      <td style="font-family:var(--mono);color:var(--green)">${p.visits_completed||0}</td>
+      <td style="font-family:var(--mono);color:${p.visits_missed>0?'var(--red)':'var(--text2)'}">${p.visits_missed||0}</td>
+      <td>
+        <div class="risk-bar-wrap risk-${risk}">
+          <div style="font-size:11px;font-family:var(--mono);margin-bottom:3px;color:${risk==='high'?'var(--red)':risk==='medium'?'var(--amber)':'var(--green)'}">${comp}%</div>
+          <div class="risk-bar-track"><div class="risk-bar-fill" style="width:${comp}%"></div></div>
+        </div>
+      </td>
+      <td><div class="row-actions">
+        <button class="btn btn-ghost btn-sm" onclick="event.stopPropagation();viewPatient(${i})">Details</button>
+        <button class="btn btn-ghost btn-sm" onclick="event.stopPropagation();removePatient(${i})">✕</button>
+      </div></td>
+    </tr>`;
+  });
+  html += '</tbody></table></div>';
+  document.getElementById('pt-table-wrap').innerHTML = html;
+
+  // Show report nav if analysis done
+  if (aiReport) {
+    ['nav-report','nav-report2','nav-report3','nav-report4'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.style.display = '';
+    });
+    document.getElementById('report-btn').style.display = '';
+  }
+}
+
+function removePatient(i) {
+  patients.splice(i, 1);
+  updateDashboard();
+  showToast('Patient removed');
+}
+
+// ============ PATIENT DETAIL QUICK VIEW ============
+function viewPatient(i) {
+  const p = patients[i];
+  const comp = p.visits_scheduled ? Math.round((p.visits_completed/p.visits_scheduled)*100) : 100;
+  const risk = comp < 60 || p.visits_missed >= 3 ? 'High' : comp < 80 ? 'Medium' : 'Low';
+  const riskColor = risk==='High'?'var(--red)':risk==='Medium'?'var(--amber)':'var(--green)';
+
+  const overlay = document.createElement('div');
+  overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:100;display:flex;align-items:center;justify-content:center';
+  overlay.onclick = e => { if(e.target===overlay) overlay.remove(); };
+
+  overlay.innerHTML = `
+    <div style="background:var(--bg2);border:1px solid var(--border);border-radius:var(--rl);width:620px;max-height:80vh;overflow-y:auto;padding:24px">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px">
+        <div>
+          <div style="font-family:var(--mono);font-size:13px;color:var(--blue-hi)">${p.id}</div>
+          <div style="font-size:18px;font-weight:500;color:var(--text0);margin-top:2px">${p.name}</div>
+        </div>
+        <button onclick="this.closest('div[style*=fixed]').remove()" style="background:none;border:none;color:var(--text2);cursor:pointer;font-size:20px">✕</button>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px">
+        ${[['Age / Sex',p.age+' · '+p.sex],['Site',p.site],['Protocol Arm',p.arm],['Enrolled',p.enrolled],['Consent',p.consent],['Comorbidities',p.comorbidities||'None']].map(([l,v])=>`
+          <div style="background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);padding:10px 12px">
+            <div style="font-family:var(--mono);font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.07em;margin-bottom:3px">${l}</div>
+            <div style="font-size:13px;color:var(--text0)">${v||'—'}</div>
+          </div>`).join('')}
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px">
+        <div style="background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);padding:10px 12px;text-align:center">
+          <div style="font-family:var(--mono);font-size:22px;color:var(--text0)">${p.visits_scheduled||0}</div>
+          <div style="font-size:11px;color:var(--text2);margin-top:2px">Scheduled</div>
+        </div>
+        <div style="background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);padding:10px 12px;text-align:center">
+          <div style="font-family:var(--mono);font-size:22px;color:var(--green)">${p.visits_completed||0}</div>
+          <div style="font-size:11px;color:var(--text2);margin-top:2px">Completed</div>
+        </div>
+        <div style="background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);padding:10px 12px;text-align:center">
+          <div style="font-family:var(--mono);font-size:22px;color:var(--red)">${p.visits_missed||0}</div>
+          <div style="font-size:11px;color:var(--text2);margin-top:2px">Missed</div>
+        </div>
+      </div>
+      <div class="ai-banner" style="margin-bottom:14px">
+        <span class="ai-ic">✦</span>
+        <div>
+          <div class="ai-lbl">AI Quick Risk Score</div>
+          <div class="ai-txt">Compliance: <strong style="color:${riskColor}">${comp}% — ${risk} Risk</strong><br>
+          ${risk==='High'?'Immediate follow-up recommended. High dropout probability based on visit pattern.':
+            risk==='Medium'?'Monitor closely. Schedule reminder call before next visit.':
+            'Compliance on track. Continue standard protocol.'}</div>
+        </div>
+      </div>
+      ${p.adverse_events?`<div style="margin-bottom:10px"><div style="font-family:var(--mono);font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.07em;margin-bottom:4px">Adverse Events</div><div style="font-size:12px;color:var(--text1);background:var(--bg3);padding:8px 12px;border-radius:var(--r)">${p.adverse_events}</div></div>`:''}
+      ${p.notes?`<div><div style="font-family:var(--mono);font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.07em;margin-bottom:4px">Notes</div><div style="font-size:12px;color:var(--text1);background:var(--bg3);padding:8px 12px;border-radius:var(--r)">${p.notes}</div></div>`:''}
+    </div>`;
+  document.body.appendChild(overlay);
+}
+
+// ============ AI ANALYSIS ============
+async function runAnalysis() {
+  if (patients.length === 0) {
+    showToast('Please add patients first');
+    return;
+  }
+
+  showScreen('s-ai');
+  document.getElementById('ai-status-label').textContent = 'Analyzing…';
+  document.getElementById('ai-conf-badge').style.display = 'none';
+  document.getElementById('proceed-wrap').style.display = 'none';
+  document.getElementById('ai-output').innerHTML = `<div class="ai-thinking"><span>✦ AI is reasoning through your data</span><span class="dots"><span>.</span><span>.</span><span>.</span></span></div>`;
+
+  // Show reasoning steps
+  const steps = [
+    'Loading patient registry and visit data',
+    'Calculating compliance rates per patient',
+    'Identifying missed visit patterns and dropout signals',
+    'Detecting protocol deviations by site and arm',
+    'Generating risk scores and recommendations',
+    'Composing final clinical report'
+  ];
+  const stepsEl = document.getElementById('reasoning-steps');
+  stepsEl.innerHTML = '';
+  steps.forEach((s, i) => {
+    const el = document.createElement('div');
+    el.className = 'step-box';
+    el.id = 'step-' + i;
+    el.innerHTML = `<div class="step-num">Step ${i+1}</div><div class="step-txt" style="color:var(--text3)">${s}</div>`;
+    stepsEl.appendChild(el);
+  });
+
+  // Animate steps
+  let stepDelay = 0;
+  steps.forEach((_, i) => {
+    setTimeout(() => {
+      if (i > 0) {
+        const prev = document.getElementById('step-'+(i-1));
+        if (prev) { prev.classList.remove('active'); prev.classList.add('done'); prev.querySelector('.step-txt').style.color = ''; }
+      }
+      const cur = document.getElementById('step-'+i);
+      if (cur) cur.classList.add('active');
+    }, stepDelay);
+    stepDelay += 600;
+  });
+
+  // Build data summary for Claude
+  const summary = buildDataSummary();
+
+  const prompt = `You are TrialSync AI, a clinical trial management intelligence system. Analyze the following clinical trial data and provide a comprehensive report.
+
+TRIAL DATA:
+${summary}
+
+Provide your analysis in this EXACT structured format:
+
+## OVERALL TRIAL HEALTH SUMMARY
+[2-3 sentences summarizing the overall state of the trial]
+
+## PATIENT RISK SCORES
+For each patient, provide:
+- Patient ID: [ID]
+- Risk Level: [High/Medium/Low]
+- Risk Score: [0-100, where 100 = highest risk]
+- Key Reason: [one sentence]
+- Recommended Action: [Call/Escalate/Monitor/No Action]
+
+## PROTOCOL DEVIATIONS DETECTED
+[List any protocol concerns found in the data. If none, say "No deviations detected."]
+
+## COMPLIANCE REPORT
+- Overall compliance rate: [X%]
+- Best performing site: [site name]
+- Most at-risk site: [site name]
+- Patients needing immediate attention: [list patient IDs]
+
+## DROPOUT RISK ANALYSIS
+[Analysis of dropout patterns and risk factors]
+
+## STEP-BY-STEP REASONING
+Explain in 4-5 steps how you arrived at your conclusions, showing your analytical reasoning.
+
+## FINAL RECOMMENDATIONS
+[3-5 specific, actionable recommendations numbered 1-5]
+
+## CONFIDENCE ASSESSMENT
+Overall analysis confidence: [X%]
+Data quality note: [one sentence about data completeness]`;
+
+
+  // ── PROVIDER SELECTION ──────────────────────────────────────────
+  const provider = getProvider();
+  const apiKey   = getApiKey(provider);
+
+  if (!provider || !apiKey) {
+    showScreen('s1');
+    showApiKeyModal();
+    document.getElementById('ai-status-label').textContent = 'Key needed';
+    return;
+  }
+
+  let text = '';
+  try {
+    if (provider === 'anthropic') {
+      const res = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-api-key': apiKey,
+          'anthropic-version': '2023-06-01',
+          'anthropic-dangerous-direct-browser-access': 'true'
+        },
+        body: JSON.stringify({
+          model: 'claude-sonnet-4-20250514',
+          max_tokens: 1500,
+          messages: [{ role: 'user', content: prompt }]
+        })
+      });
+      const data = await res.json();
+      if (data.error) throw new Error(data.error.message);
+      text = data.content?.find(b => b.type === 'text')?.text || 'No response.';
+
+    } else if (provider === 'grok') {
+      const res = await fetch('https://api.x.ai/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ' + apiKey
+        },
+        body: JSON.stringify({
+          model: 'grok-3-mini',
+          max_tokens: 1500,
+          messages: [{ role: 'user', content: prompt }]
+        })
+      });
+      const data = await res.json();
+      if (data.error) throw new Error(data.error.message || JSON.stringify(data.error));
+      text = data.choices?.[0]?.message?.content || 'No response.';
+    }
+
+    // ── Mark steps done ─────────────────────────────────────────
+    const lastStep = document.getElementById('step-' + (steps.length - 1));
+    if (lastStep) { lastStep.classList.remove('active'); lastStep.classList.add('done'); }
+
+    // ── Stream output ────────────────────────────────────────────
+    document.getElementById('ai-output').innerHTML =
+      '<span class="ai-label">✦ TrialSync AI Analysis — via ' + (provider === 'grok' ? 'Grok (xAI)' : 'Claude (Anthropic)') + '</span>' +
+      '<span id="stream-text"></span>' +
+      '<span id="cursor" style="animation:blink 1s infinite;color:var(--cyan)">▋</span>';
+    await streamText(text, 'stream-text');
+    document.getElementById('cursor').remove();
+
+    aiReport = text;
+    document.getElementById('ai-conf-badge').style.display = '';
+    document.getElementById('ai-status-label').textContent = 'Complete';
+    document.getElementById('proceed-wrap').style.display = 'block';
+
+    buildReport(text);
+
+    ['nav-report','nav-report2','nav-report3','nav-report4'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.style.display = '';
+    });
+    document.getElementById('report-btn').style.display = '';
+    document.getElementById('ai-badge').style.display = '';
+
+  } catch (err) {
+    document.getElementById('ai-output').innerHTML =
+      '<span class="ai-label" style="color:var(--red)">⚠ Error — ' + (provider === 'grok' ? 'Grok' : 'Anthropic') + '</span>' +
+      'Could not connect: ' + err.message +
+      '<br><br><span style="font-size:11px;color:var(--text3)">Check your API key is correct and has credits. For Grok: ensure your xAI account has API access enabled at console.x.ai</span>';
+    document.getElementById('ai-status-label').textContent = 'Error';
+  }
+}
+
+function buildDataSummary() {
+  const lines = ['Total patients: ' + patients.length];
+  patients.forEach(p => {
+    const comp = p.visits_scheduled ? Math.round((p.visits_completed / p.visits_scheduled) * 100) : 100;
+    lines.push('Patient ' + p.id + ' (' + p.name + '): Site=' + p.site + ', Arm=' + p.arm + ', Age=' + p.age + ', Sex=' + p.sex + ', ' +
+      'Visits Scheduled=' + p.visits_scheduled + ', Completed=' + p.visits_completed + ', Missed=' + p.visits_missed + ', ' +
+      'Compliance=' + comp + '%, Consent=' + p.consent + ', ' +
+      'AE=' + (p.adverse_events || 'None') + ', Notes=' + (p.notes || 'None'));
+  });
+  return lines.join('\n');
+}
+
+async function streamText(text, elId) {
+  const el = document.getElementById(elId);
+  let i = 0;
+  return new Promise(resolve => {
+    const iv = setInterval(() => {
+      if (i < text.length) {
+        el.textContent += text[i++];
+        const out = document.getElementById('ai-output');
+        if (out) out.scrollTop = out.scrollHeight;
+      } else { clearInterval(iv); resolve(); }
+    }, 8);
+  });
+}
+
+// ============ REPORT BUILDER ============
+function buildReport(text) {
+  const main = document.getElementById('report-main');
+  const siteData = buildSiteData();
+  const providerLabel = (getProvider() === 'grok') ? 'Grok (xAI)' : 'Claude (Anthropic)';
+
+  main.innerHTML =
+    '<div style="margin-bottom:22px">' +
+      '<div style="font-size:18px;font-weight:500;color:var(--text0);margin-bottom:4px">AI Clinical Trial Report</div>' +
+      '<div style="font-size:12px;color:var(--text2)">Generated by TrialSync AI via ' + providerLabel + ' · ' + new Date().toLocaleString() + ' · ' + patients.length + ' patients analyzed</div>' +
+    '</div>' +
+    '<div class="tabs" id="report-tabs">' +
+      '<div class="tab active" onclick="switchTab(\'tab-summary\')">Summary</div>' +
+      '<div class="tab" onclick="switchTab(\'tab-patients\')">Patient Risks</div>' +
+      '<div class="tab" onclick="switchTab(\'tab-charts\')">Charts</div>' +
+      '<div class="tab" onclick="switchTab(\'tab-full\')">Full Report</div>' +
+    '</div>' +
+    '<div class="tab-panel active" id="tab-summary">' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:18px">' +
+        '<div>' +
+          '<div class="report-section"><h3>AI Summary</h3><div class="ai-stream" style="min-height:unset">' + (extractSection(text,'OVERALL TRIAL HEALTH SUMMARY') || 'See full report tab.') + '</div></div>' +
+          '<div class="report-section"><h3>Final Recommendations</h3><div class="ai-stream" style="min-height:unset">' + (extractSection(text,'FINAL RECOMMENDATIONS') || 'See full report tab.') + '</div></div>' +
+        '</div>' +
+        '<div>' +
+          '<div class="report-section"><h3>Compliance Report</h3><div class="ai-stream" style="min-height:unset">' + (extractSection(text,'COMPLIANCE REPORT') || 'See full report tab.') + '</div></div>' +
+          '<div class="report-section"><h3>Protocol Deviations</h3><div class="ai-stream" style="min-height:unset">' + (extractSection(text,'PROTOCOL DEVIATIONS DETECTED') || 'See full report tab.') + '</div></div>' +
+        '</div>' +
+      '</div>' +
+    '</div>' +
+    '<div class="tab-panel" id="tab-patients">' +
+      '<div class="card"><div class="ch"><span class="ct">Patient Risk Scores</span></div>' +
+      '<table class="tbl"><thead><tr><th>Patient ID</th><th>Name</th><th>Site</th><th>Compliance</th><th>Risk</th><th>AI Action</th></tr></thead>' +
+      '<tbody id="risk-table-body"></tbody></table></div>' +
+    '</div>' +
+    '<div class="tab-panel" id="tab-charts">' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:18px">' +
+        '<div class="card"><div class="ch"><span class="ct">Compliance by Patient</span></div><div class="chart-container"><canvas id="chart-compliance"></canvas></div></div>' +
+        '<div class="card"><div class="ch"><span class="ct">Visits: Completed vs Missed</span></div><div class="chart-container"><canvas id="chart-visits"></canvas></div></div>' +
+        '<div class="card"><div class="ch"><span class="ct">Compliance by Site</span></div><div class="chart-container"><canvas id="chart-site"></canvas></div></div>' +
+        '<div class="card"><div class="ch"><span class="ct">Risk Distribution</span></div><div class="chart-container"><canvas id="chart-risk"></canvas></div></div>' +
+      '</div>' +
+    '</div>' +
+    '<div class="tab-panel" id="tab-full">' +
+      '<div class="card"><div class="ch"><span class="ct">Full AI Report</span></div>' +
+      '<div class="ai-stream" style="min-height:300px;max-height:600px;overflow-y:auto">' + text.replace(/\n/g,'<br>') + '</div></div>' +
+    '</div>';
+
+  const tbody = document.getElementById('risk-table-body');
+  patients.forEach(p => {
+    const comp = p.visits_scheduled ? Math.round((p.visits_completed / p.visits_scheduled) * 100) : 100;
+    const risk = (comp < 60 || p.visits_missed >= 3) ? 'High' : comp < 80 ? 'Medium' : 'Low';
+    const action = risk === 'High' ? 'Escalate' : risk === 'Medium' ? 'Call' : 'Monitor';
+    const rc = risk === 'High' ? 'var(--red)' : risk === 'Medium' ? 'var(--amber)' : 'var(--green)';
+    tbody.innerHTML +=
+      '<tr>' +
+        '<td><span style="font-family:var(--mono);color:var(--blue-hi)">' + p.id + '</span></td>' +
+        '<td>' + p.name + '</td>' +
+        '<td>' + (p.site || '—') + '</td>' +
+        '<td><div class="risk-bar-wrap risk-' + risk.toLowerCase() + '">' +
+          '<div style="font-size:11px;font-family:var(--mono);color:' + rc + ';margin-bottom:2px">' + comp + '%</div>' +
+          '<div class="risk-bar-track" style="width:120px"><div class="risk-bar-fill" style="width:' + comp + '%"></div></div>' +
+        '</div></td>' +
+        '<td><span class="pill ' + risk.toLowerCase() + '">' + risk + '</span></td>' +
+        '<td><span style="font-size:12px;color:' + rc + '">' + action + '</span></td>' +
+      '</tr>';
+  });
+
+  setTimeout(() => drawCharts(siteData), 100);
+}
+
+function switchTab(id) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  const idx = ['tab-summary','tab-patients','tab-charts','tab-full'].indexOf(id);
+  document.querySelectorAll('.tab')[idx].classList.add('active');
+  if (id === 'tab-charts') setTimeout(() => drawCharts(buildSiteData()), 50);
+}
+
+function buildSiteData() {
+  const sites = {};
+  patients.forEach(p => {
+    const s = p.site || 'Unknown';
+    if (!sites[s]) sites[s] = {scheduled:0,completed:0,missed:0,count:0};
+    sites[s].scheduled += p.visits_scheduled || 0;
+    sites[s].completed += p.visits_completed || 0;
+    sites[s].missed    += p.visits_missed || 0;
+    sites[s].count++;
+  });
+  return sites;
+}
+
+function drawCharts(siteData) {
+  const cd = {
+    plugins:{legend:{labels:{color:'#a8b8d0',font:{family:'IBM Plex Mono',size:10}}}},
+    scales:{
+      x:{ticks:{color:'#637a96',font:{family:'IBM Plex Mono',size:10}},grid:{color:'rgba(99,140,200,0.08)'}},
+      y:{ticks:{color:'#637a96',font:{family:'IBM Plex Mono',size:10}},grid:{color:'rgba(99,140,200,0.08)'}}
+    }
+  };
+  const cc = document.getElementById('chart-compliance');
+  if (cc && !charts.compliance) {
+    charts.compliance = new Chart(cc, {
+      type:'bar',
+      data:{
+        labels: patients.map(p => p.id),
+        datasets:[{
+          label:'Compliance %',
+          data: patients.map(p => p.visits_scheduled ? Math.round((p.visits_completed/p.visits_scheduled)*100) : 100),
+          backgroundColor: patients.map(p => {
+            const c = p.visits_scheduled ? (p.visits_completed/p.visits_scheduled) : 1;
+            return c<0.6 ? 'rgba(224,85,85,0.7)' : c<0.8 ? 'rgba(232,168,69,0.7)' : 'rgba(74,201,138,0.7)';
+          }),
+          borderRadius:4
+        }]
+      },
+      options:{...cd,plugins:{...cd.plugins,legend:{display:false}}}
+    });
+  }
+  const vc = document.getElementById('chart-visits');
+  if (vc && !charts.visits) {
+    charts.visits = new Chart(vc, {
+      type:'bar',
+      data:{
+        labels: patients.map(p => p.id),
+        datasets:[
+          {label:'Completed',data:patients.map(p=>p.visits_completed||0),backgroundColor:'rgba(74,201,138,0.7)',borderRadius:3},
+          {label:'Missed',   data:patients.map(p=>p.visits_missed||0),   backgroundColor:'rgba(224,85,85,0.7)', borderRadius:3}
+        ]
+      },
+      options:{...cd}
+    });
+  }
+  const sc = document.getElementById('chart-site');
+  if (sc && !charts.site) {
+    const sn = Object.keys(siteData);
+    const sv = sn.map(s => { const d=siteData[s]; return d.scheduled ? Math.round((d.completed/d.scheduled)*100) : 100; });
+    charts.site = new Chart(sc, {
+      type:'bar',
+      data:{labels:sn,datasets:[{label:'Compliance %',data:sv,backgroundColor:sv.map(c=>c<60?'rgba(224,85,85,0.7)':c<80?'rgba(232,168,69,0.7)':'rgba(74,201,138,0.7)'),borderRadius:4}]},
+      options:{...cd,plugins:{...cd.plugins,legend:{display:false}}}
+    });
+  }
+  const rc = document.getElementById('chart-risk');
+  if (rc && !charts.risk) {
+    const high = patients.filter(p=>{const c=p.visits_scheduled?(p.visits_completed/p.visits_scheduled):1;return c<0.6||p.visits_missed>=3}).length;
+    const med  = patients.filter(p=>{const c=p.visits_scheduled?(p.visits_completed/p.visits_scheduled):1;return c>=0.6&&c<0.8&&p.visits_missed<3}).length;
+    charts.risk = new Chart(rc, {
+      type:'doughnut',
+      data:{labels:['High Risk','Medium Risk','Low Risk'],datasets:[{data:[high,med,patients.length-high-med],backgroundColor:['rgba(224,85,85,0.8)','rgba(232,168,69,0.8)','rgba(74,201,138,0.8)'],borderWidth:0}]},
+      options:{plugins:{legend:{labels:{color:'#a8b8d0',font:{family:'IBM Plex Mono',size:11}}}}}
+    });
+  }
+}
+
+function extractSection(text, heading) {
+  const m = text.match(new RegExp('## ' + heading + '([\\s\\S]*?)(?=## |$)', 'i'));
+  return m ? m[1].trim() : null;
+}
+
+// ============ PRINT ============
+function printReport() { window.print(); }
+
+// ============ TOAST ============
+let toastT;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.innerHTML = '<span style="color:var(--cyan)">✦</span> ' + msg;
+  t.classList.add('show');
+  clearTimeout(toastT);
+  toastT = setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+// ============ DUAL-PROVIDER KEY MANAGEMENT ============
+const PROVIDERS = {
+  anthropic: {
+    label: 'Claude (Anthropic)',
+    placeholder: 'sk-ant-api03-…',
+    validate: k => k.startsWith('sk-ant'),
+    hint: 'Get a free key at console.anthropic.com — new accounts get $5 credit',
+    cost: '~$0.01–0.03 per analysis run'
+  },
+  grok: {
+    label: 'Grok (xAI)',
+    placeholder: 'xai-…',
+    validate: k => k.length > 10,
+    hint: 'Get a free key at console.x.ai — free tier available',
+    cost: 'Free tier available on xAI console'
+  }
+};
+
+function getProvider() {
+  return localStorage.getItem('ts_provider') || sessionStorage.getItem('ts_provider') || '';
+}
+function getApiKey(provider) {
+  const p = provider || getProvider();
+  return localStorage.getItem('ts_key_' + p) || sessionStorage.getItem('ts_key_' + p) || '';
+}
+function saveProvider(p, key, remember) {
+  const store = remember ? localStorage : sessionStorage;
+  store.setItem('ts_provider', p);
+  store.setItem('ts_key_' + p, key);
+}
+function clearAllKeys() {
+  ['anthropic','grok'].forEach(p => {
+    localStorage.removeItem('ts_key_' + p);
+    sessionStorage.removeItem('ts_key_' + p);
+  });
+  localStorage.removeItem('ts_provider');
+  sessionStorage.removeItem('ts_provider');
+  updateKeyIndicator();
+  showToast('All keys cleared');
+}
+
+function updateKeyIndicator() {
+  const p = getProvider();
+  const key = getApiKey(p);
+  const label = p && key
+    ? '🔑 ' + (p === 'grok' ? 'Grok' : 'Claude') + ' connected'
+    : '🔑 Connect AI';
+  const color = (p && key) ? 'var(--green)' : 'var(--amber)';
+  document.querySelectorAll('.key-btn').forEach(btn => {
+    btn.textContent = label;
+    btn.style.color = color;
+  });
+}
+
+function showApiKeyModal() {
+  const existing = document.getElementById('api-modal');
+  if (existing) existing.remove();
+
+  const currentP = getProvider() || 'anthropic';
+
+  const modal = document.createElement('div');
+  modal.id = 'api-modal';
+  modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.8);z-index:200;display:flex;align-items:center;justify-content:center;padding:20px';
+
+  modal.innerHTML =
+    '<div style="background:var(--bg2);border:1px solid var(--border);border-radius:var(--rl);width:560px;max-height:90vh;overflow-y:auto;padding:28px;position:relative">' +
+      '<button onclick="document.getElementById(\'api-modal\').remove()" style="position:absolute;top:14px;right:14px;background:none;border:none;color:var(--text2);cursor:pointer;font-size:18px">✕</button>' +
+      '<div style="font-family:var(--mono);font-size:11px;color:var(--cyan);margin-bottom:6px;text-transform:uppercase;letter-spacing:.08em">✦ AI Provider Setup</div>' +
+      '<div style="font-size:16px;font-weight:500;color:var(--text0);margin-bottom:14px">Connect your AI provider</div>' +
+
+      // Provider toggle
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:18px">' +
+        '<div id="tab-anthropic" onclick="selectProvider(\'anthropic\')" style="border:2px solid ' + (currentP==='anthropic'?'var(--blue)':'var(--border)') + ';border-radius:var(--r);padding:12px;cursor:pointer;transition:border-color .15s;background:' + (currentP==='anthropic'?'var(--blue-dim)':'transparent') + '">' +
+          '<div style="font-weight:600;font-size:13px;color:var(--text0);margin-bottom:3px">Claude (Anthropic)</div>' +
+          '<div style="font-size:11px;color:var(--text2)">Recommended · $5 free credit</div>' +
+        '</div>' +
+        '<div id="tab-grok" onclick="selectProvider(\'grok\')" style="border:2px solid ' + (currentP==='grok'?'var(--blue)':'var(--border)') + ';border-radius:var(--r);padding:12px;cursor:pointer;transition:border-color .15s;background:' + (currentP==='grok'?'var(--blue-dim)':'transparent') + '">' +
+          '<div style="font-weight:600;font-size:13px;color:var(--text0);margin-bottom:3px">Grok (xAI)</div>' +
+          '<div style="font-size:11px;color:var(--text2)">Free tier available</div>' +
+        '</div>' +
+      '</div>' +
+
+      // Dynamic instructions
+      '<div id="provider-hint" style="background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);padding:12px 14px;margin-bottom:14px;font-size:12px;color:var(--text2);line-height:1.7"></div>' +
+
+      // Key input
+      '<div style="margin-bottom:12px">' +
+        '<label style="font-family:var(--mono);font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.07em;display:block;margin-bottom:5px">API Key</label>' +
+        '<div style="position:relative">' +
+          '<input id="api-key-input" type="password" style="width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);color:var(--text0);font-family:var(--mono);font-size:12px;padding:9px 40px 9px 11px;outline:none;transition:border-color .2s" />' +
+          '<button onclick="const i=document.getElementById(\'api-key-input\');i.type=i.type===\'password\'?\'text\':\'password\'" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--text2);cursor:pointer;font-size:13px">👁</button>' +
+        '</div>' +
+        '<div id="key-hint" style="font-size:11px;color:var(--text3);margin-top:4px"></div>' +
+      '</div>' +
+
+      '<div style="display:flex;align-items:center;gap:8px;margin-bottom:18px">' +
+        '<input type="checkbox" id="remember-key" style="cursor:pointer;accent-color:var(--blue)" />' +
+        '<label for="remember-key" style="font-size:12px;color:var(--text2);cursor:pointer">Remember on this device</label>' +
+      '</div>' +
+
+      '<div style="display:flex;gap:10px">' +
+        '<button class="btn btn-primary" style="flex:1" onclick="saveProviderFromModal()">Save & Connect →</button>' +
+        '<button class="btn btn-danger btn-sm" onclick="clearAllKeys()">Clear All Keys</button>' +
+      '</div>' +
+
+      '<div style="margin-top:14px;font-size:11px;color:var(--text3);line-height:1.5;border-top:1px solid var(--border);padding-top:12px">' +
+        '🔒 Your key is stored in your browser only — never sent anywhere except the chosen AI provider.<br>' +
+        '💰 <span id="cost-note"></span>' +
+      '</div>' +
+    '</div>';
+
+  document.body.appendChild(modal);
+
+  // Set initial state
+  window._selectedProvider = currentP;
+  renderProviderUI(currentP);
+  const existingKey = getApiKey(currentP);
+  if (existingKey) document.getElementById('api-key-input').value = existingKey;
+  setTimeout(() => document.getElementById('api-key-input')?.focus(), 80);
+}
+
+function selectProvider(p) {
+  window._selectedProvider = p;
+  renderProviderUI(p);
+}
+
+function renderProviderUI(p) {
+  const cfg = PROVIDERS[p];
+  ['anthropic','grok'].forEach(id => {
+    const el = document.getElementById('tab-' + id);
+    if (!el) return;
+    el.style.borderColor  = id === p ? 'var(--blue)' : 'var(--border)';
+    el.style.background   = id === p ? 'var(--blue-dim)' : 'transparent';
+  });
+  const input = document.getElementById('api-key-input');
+  if (input) {
+    input.placeholder = cfg.placeholder;
+    const saved = getApiKey(p);
+    input.value = saved || '';
+    input.style.borderColor = 'var(--border)';
+  }
+  const hint = document.getElementById('provider-hint');
+  if (hint) {
+    if (p === 'anthropic') {
+      hint.innerHTML = '<strong style="color:var(--text0)">How to get your Claude key:</strong><br>' +
+        '1. Go to <a href="https://console.anthropic.com" target="_blank" style="color:var(--blue-hi)">console.anthropic.com</a> → Sign up (free)<br>' +
+        '2. Click <strong style="color:var(--text0)">API Keys</strong> in the sidebar → <strong style="color:var(--text0)">Create Key</strong><br>' +
+        '3. Copy and paste it below. New accounts start with $5 free credit.';
+    } else {
+      hint.innerHTML = '<strong style="color:var(--text0)">How to get your Grok key:</strong><br>' +
+        '1. Go to <a href="https://console.x.ai" target="_blank" style="color:var(--blue-hi)">console.x.ai</a> → Sign in with your X account<br>' +
+        '2. Click <strong style="color:var(--text0)">API Keys</strong> → <strong style="color:var(--text0)">Create API Key</strong><br>' +
+        '3. Copy and paste it below. Free tier available.';
+    }
+  }
+  const costEl = document.getElementById('cost-note');
+  if (costEl) costEl.textContent = cfg.cost;
+  const keyHint = document.getElementById('key-hint');
+  if (keyHint) keyHint.textContent = cfg.hint;
+}
+
+function saveProviderFromModal() {
+  const p   = window._selectedProvider || 'anthropic';
+  const key = document.getElementById('api-key-input').value.trim();
+  const cfg = PROVIDERS[p];
+  const hint = document.getElementById('key-hint');
+
+  if (!cfg.validate(key)) {
+    hint.style.color = 'var(--red)';
+    hint.textContent = '❌ Invalid key format. Check you copied the full key.';
+    return;
+  }
+
+  const remember = document.getElementById('remember-key').checked;
+  saveProvider(p, key, remember);
+  updateKeyIndicator();
+  document.getElementById('api-modal').remove();
+  showToast('✓ ' + PROVIDERS[p].label + ' connected — ready for AI analysis');
+}
+
+// Inject key button into every toolbar
+document.querySelectorAll('.toolbar').forEach(bar => {
+  const spacer = bar.querySelector('.spacer');
+  if (!spacer) return;
+  const btn = document.createElement('button');
+  btn.className = 'btn btn-ghost btn-sm key-btn';
+  btn.style.cssText = 'font-family:var(--mono);font-size:11px';
+  btn.onclick = showApiKeyModal;
+  spacer.insertAdjacentElement('afterend', btn);
+});
+updateKeyIndicator();
+
+// ============ KEYBOARD ============
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'n') {
+    e.preventDefault();
+    showScreen('s-entry');
+  }
+  if (e.key === 'Escape') {
+    const modal = document.getElementById('api-modal');
+    if (modal) modal.remove();
+    else showScreen('s1');
+  }
+});
+
+// ============ INIT ============
+addVisitRow();
+if (!getProvider() || !getApiKey(getProvider())) {
+  setTimeout(() => showToast('Click 🔑 Connect AI to set up your API key'), 1400);
+}
+</script>
+</body>
+</html>
